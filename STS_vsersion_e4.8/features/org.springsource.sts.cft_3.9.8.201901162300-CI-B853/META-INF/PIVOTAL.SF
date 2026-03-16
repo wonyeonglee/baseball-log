@@ -1,0 +1,18 @@
+Signature-Version: 1.0
+SHA-256-Digest-Manifest-Main-Attributes: 6HECbdLQr/q44qFuV50YMXFBEAAIQ
+ Ah7puYUOmBza/w=
+SHA-256-Digest-Manifest: MPHVgMsi28PDlUhUpd2QibiKC5nv4VyzmFJGdsOEt3M=
+Created-By: 1.8.0_45 (Oracle Corporation)
+
+Name: feature.xml
+SHA-256-Digest: 5FZCixrkZ0CA3T001zDzh1doiu3g9F5xY6qGa+rpwOE=
+
+Name: license.txt
+SHA-256-Digest: HFWN0KKLGVshJjjZVM2TEscBjG/W4nnZEZfbm7WxXOA=
+
+Name: open_source_licenses.txt
+SHA-256-Digest: diY/rJ6wL4y5ZxsyraBYMGK4GBvJExF/0316A/MxI+4=
+
+Name: feature.properties
+SHA-256-Digest: 1pshDsaOKVh91heSBXxKbh3IvX+B15soRgjbKyjiVrU=
+

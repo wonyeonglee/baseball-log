@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature
+      id="org.springframework.ide.eclipse.security.feature.source"
+      label="%featureName"
+      version="3.9.8.201901161039-CI-B2123"
+      provider-name="%providerName">
+
+   <description>
+      %description
+   </description>
+
+   <copyright>
+      %copyright
+   </copyright>
+
+   <license url="%licenseUrl">
+      %license
+   </license>
+
+   <plugin
+         id="org.springframework.ide.eclipse.security.source"
+         download-size="24"
+         install-size="47"
+         version="3.9.8.201901161039-CI-B2123"
+         unpack="false"/>
+
+</feature>
