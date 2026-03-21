@@ -9,7 +9,7 @@ datasource db {
 model Team {
   id        String   @id @default(cuid())
   name      String   // 예: "KIA 타이거즈"
-  shortName String   // 예: "KIA"
+  shortName String   @unique // 예: "KIA"
   color     String   // 예: "#EA0029"
   logoUrl   String?
   city      String   // 예: "광주"
