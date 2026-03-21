@@ -10,6 +10,7 @@ import {
 import axios from 'axios'
 import { API_URL } from '@/constants/api'
 import { Team, useTeamStore } from '@/store/useTeamStore'
+import TeamLogo from '@/components/TeamLogo'
 
 export default function TeamSelectScreen() {
   const [teams, setTeams] = useState<Team[]>([])
@@ -64,9 +65,16 @@ export default function TeamSelectScreen() {
               onPress={() => setSelectedTeam(item)}
             >
               {isSelected && <Text style={styles.check}>✓</Text>}
-              <Text style={styles.shortName}>{item.shortName}</Text>
-              <Text style={styles.teamName}>{item.name}</Text>
-              <Text style={styles.city}>{item.city}</Text>
+              <TeamLogo
+                logoUrl={item.logoUrl}
+                shortName={item.shortName}
+                color={item.color}
+                size={52}
+              />
+              <View style={styles.cardText}>
+                <Text style={styles.teamName}>{item.name}</Text>
+                <Text style={styles.city}>{item.city}</Text>
+              </View>
             </Pressable>
           )
         }}
@@ -116,9 +124,9 @@ const styles = StyleSheet.create({
   card: {
     flex: 1,
     borderRadius: 12,
-    padding: 16,
-    minHeight: 110,
-    justifyContent: 'flex-end',
+    padding: 14,
+    minHeight: 120,
+    justifyContent: 'space-between',
     position: 'relative',
   },
   cardSelected: {
@@ -133,20 +141,18 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontWeight: 'bold',
   },
-  shortName: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#fff',
+  cardText: {
+    marginTop: 10,
   },
   teamName: {
     fontSize: 13,
-    color: 'rgba(255,255,255,0.85)',
-    marginTop: 2,
+    fontWeight: '600',
+    color: '#fff',
   },
   city: {
     fontSize: 11,
     color: 'rgba(255,255,255,0.65)',
-    marginTop: 1,
+    marginTop: 2,
   },
   banner: {
     margin: 16,
