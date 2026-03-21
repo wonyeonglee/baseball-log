@@ -6,6 +6,22 @@ datasource db {
   provider = "postgresql"
 }
 
+model User {
+  id             String   @id @default(cuid())
+  kakaoId        String   @unique              // 카카오 유저 ID
+  nickname       String                        // 카카오 닉네임 (수정 가능)
+  profileImage   String?                       // 카카오 프로필 이미지 URL
+  thumbnailImage String?                       // 카카오 썸네일 이미지 URL
+  email          String?  @unique             // 카카오 이메일 (선택 동의)
+  favoriteTeamId String?                       // 응원 구단
+
+  favoriteTeam Team?        @relation(fields: [favoriteTeamId], references: [id])
+  diaryEntries DiaryEntry[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
 model Team {
   id        String   @id @default(cuid())
   name      String   // 예: "KIA 타이거즈"
@@ -15,11 +31,12 @@ model Team {
   city      String   // 예: "광주"
   createdAt DateTime @default(now())
 
-  homeGames  Game[]        @relation("HomeTeam")
-  awayGames  Game[]        @relation("AwayTeam")
-  lineups    Lineup[]
-  devices    Device[]
+  homeGames    Game[]        @relation("HomeTeam")
+  awayGames    Game[]        @relation("AwayTeam")
+  lineups      Lineup[]
+  devices      Device[]
   diaryEntries DiaryEntry[]
+  fans         User[]
 }
 
 model Game {
@@ -111,6 +128,7 @@ model Device {
 
 model DiaryEntry {
   id          String      @id @default(cuid())
+  userId      String?                           // 작성한 유저
   gameId      String?
   teamId      String?
   result      DiaryResult
@@ -122,6 +140,7 @@ model DiaryEntry {
   createdAt   DateTime    @default(now())
   updatedAt   DateTime    @updatedAt
 
+  user   User?        @relation(fields: [userId], references: [id])
   game   Game?        @relation(fields: [gameId], references: [id])
   team   Team?        @relation(fields: [teamId], references: [id])
   photos DiaryPhoto[]

@@ -22,7 +22,9 @@ app.get('/health', (req, res) => {
 import teamsRouter from './routes/teams'
 import gamesRouter from './routes/games'
 import diaryRouter from './routes/diary'
+import authRouter from './routes/auth'
 
+app.use('/api/auth', authRouter)
 app.use('/api/teams', teamsRouter)
 app.use('/api/games', gamesRouter)
 app.use('/api/diary', diaryRouter)
