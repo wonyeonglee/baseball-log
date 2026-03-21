@@ -1,13 +1,156 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Get a free hosted Postgres database in seconds: `npx create-db`
-
 generator client {
-  provider = "prisma-client"
-  output   = "../generated/prisma"
+  provider = "prisma-client-js"
 }
 
 datasource db {
   provider = "postgresql"
+}
+
+model Team {
+  id        String   @id @default(cuid())
+  name      String   // 예: "KIA 타이거즈"
+  shortName String   // 예: "KIA"
+  color     String   // 예: "#EA0029"
+  logoUrl   String?
+  city      String   // 예: "광주"
+  createdAt DateTime @default(now())
+
+  homeGames  Game[]        @relation("HomeTeam")
+  awayGames  Game[]        @relation("AwayTeam")
+  lineups    Lineup[]
+  devices    Device[]
+  diaryEntries DiaryEntry[]
+}
+
+model Game {
+  id         String     @id @default(cuid())
+  homeTeamId String
+  awayTeamId String
+  date       DateTime
+  status     GameStatus @default(SCHEDULED)
+  homeScore  Int        @default(0)
+  awayScore  Int        @default(0)
+  stadium    String
+  inning     Int?
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+
+  homeTeam     Team          @relation("HomeTeam", fields: [homeTeamId], references: [id])
+  awayTeam     Team          @relation("AwayTeam", fields: [awayTeamId], references: [id])
+  lineups      Lineup[]
+  events       GameEvent[]
+  summary      GameSummary?
+  diaryEntries DiaryEntry[]
+}
+
+enum GameStatus {
+  SCHEDULED
+  IN_PROGRESS
+  FINISHED
+  CANCELLED
+}
+
+model Lineup {
+  id           String   @id @default(cuid())
+  gameId       String
+  teamId       String
+  battingOrder Int
+  position     String
+  playerName   String
+  avg          Float?
+  createdAt    DateTime @default(now())
+
+  game Game @relation(fields: [gameId], references: [id])
+  team Team @relation(fields: [teamId], references: [id])
+}
+
+model GameEvent {
+  id          String    @id @default(cuid())
+  gameId      String
+  inning      Int
+  description String
+  eventType   EventType
+  createdAt   DateTime  @default(now())
+
+  game Game @relation(fields: [gameId], references: [id])
+}
+
+enum EventType {
+  HOME_RUN
+  RBI
+  SCORE
+  PITCHING_CHANGE
+  OTHER
+}
+
+model GameSummary {
+  id          String   @id @default(cuid())
+  gameId      String   @unique
+  summaryText String
+  highlights  Json     // [{ inning, description }]
+  mvp         Json     // { playerName, team, reason }
+  createdAt   DateTime @default(now())
+
+  game Game @relation(fields: [gameId], references: [id])
+}
+
+model Device {
+  id              String   @id @default(cuid())
+  pushToken       String   @unique
+  platform        String   // "ios" | "android"
+  teamId          String?
+  notifyLineup    Boolean  @default(true)
+  notifyStart     Boolean  @default(true)
+  notifyEnd       Boolean  @default(true)
+  notifyDiary     Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  team Team? @relation(fields: [teamId], references: [id])
+}
+
+model DiaryEntry {
+  id          String      @id @default(cuid())
+  gameId      String?
+  teamId      String?
+  result      DiaryResult
+  seatArea    String?     // "1루" | "3루" | "외야" | "내야" | "지정석"
+  seatDetail  String?
+  companions  String[]    // ["친구", "연인"] 등
+  moodTags    String[]    // ["흥분", "행복"] 등
+  memo        String?     @db.VarChar(280)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  game   Game?        @relation(fields: [gameId], references: [id])
+  team   Team?        @relation(fields: [teamId], references: [id])
+  photos DiaryPhoto[]
+  foods  DiaryFood[]
+}
+
+enum DiaryResult {
+  WIN
+  LOSE
+  DRAW
+  CANCEL
+}
+
+model DiaryPhoto {
+  id           String @id @default(cuid())
+  diaryEntryId String
+  imageUrl     String
+  thumbnailUrl String?
+  order        Int    @default(0)
+
+  diaryEntry DiaryEntry @relation(fields: [diaryEntryId], references: [id], onDelete: Cascade)
+}
+
+model DiaryFood {
+  id           String  @id @default(cuid())
+  diaryEntryId String
+  name         String
+  photoUrl     String?
+  rating       Int?    // 1-5
+
+  diaryEntry DiaryEntry @relation(fields: [diaryEntryId], references: [id], onDelete: Cascade)
 }
