@@ -43,6 +43,19 @@ export default function TabLayout() {
           ),
         }}
       />
+      <Tabs.Screen
+        name="myteam"
+        options={{
+          title: '마이팀',
+          tabBarIcon: ({ color }) => (
+            <SymbolView
+              name={{ ios: 'heart.fill', android: 'favorite', web: 'favorite' }}
+              tintColor={color}
+              size={24}
+            />
+          ),
+        }}
+      />
     </Tabs>
   );
 }
