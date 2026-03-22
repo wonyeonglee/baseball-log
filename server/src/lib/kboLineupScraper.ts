@@ -40,8 +40,24 @@ function parseLineupRows(jsonStr: string): LineupPlayer[] {
   })
 }
 
+const PLAYER_DETAIL_URL = 'https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx'
+
+// 선수ID로 이름 조회 (외국인 선수 등 BoxScore에 ID로 저장된 경우)
+async function fetchPlayerName(playerId: string): Promise<string | null> {
+  try {
+    const { data } = await axios.get(`${PLAYER_DETAIL_URL}?playerId=${playerId}`, {
+      headers: HEADERS,
+      timeout: 5000,
+    })
+    const match = (data as string).match(/lblName[^>]*>([^<]+)</)
+    return match?.[1]?.trim() ?? null
+  } catch {
+    return null
+  }
+}
+
 // BoxScore에서 선발투수 이름 추출
-// table[3] = 첫 번째 팀(홈) 투수, table[4] = 두 번째 팀(원정) 투수
+// table[3] = 원정팀 투수, table[4] = 홈팀 투수
 async function fetchStartingPitchers(
   gameId: string,
   srId: string,
@@ -56,24 +72,31 @@ async function fetchStartingPitchers(
 
     const tables: { rows: { row: { Text: string }[] }[] }[] = data.tables ?? []
 
-    const findStarter = (tableIdx: number): string | null => {
+    const findStarterId = (tableIdx: number): string | null => {
       const table = tables[tableIdx]
       if (!table) return null
       for (const row of table.rows) {
         const cells = row.row.map((c) => stripHtml(c.Text))
-        if (cells[1] === '선발') {
-          const name = cells[0]
-          // 숫자만 있으면 선수ID로 처리 (이름 미제공)
-          return /^\d+$/.test(name) ? null : name
-        }
+        if (cells[1] === '선발') return cells[0]
       }
       return null
     }
 
-    return {
-      homePitcher: findStarter(3),
-      awayPitcher: findStarter(4),
+    const awayRaw = findStarterId(3) // table[3] = 원정팀
+    const homeRaw = findStarterId(4) // table[4] = 홈팀
+
+    const resolveId = async (raw: string | null) => {
+      if (!raw) return null
+      if (/^\d+$/.test(raw)) return fetchPlayerName(raw)
+      return raw
     }
+
+    const [awayPitcher, homePitcher] = await Promise.all([
+      resolveId(awayRaw),
+      resolveId(homeRaw),
+    ])
+
+    return { homePitcher, awayPitcher }
   } catch {
     return { homePitcher: null, awayPitcher: null }
   }
