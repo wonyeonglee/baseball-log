@@ -152,7 +152,7 @@ function TeamDashboard({
     const seasonId = game.gameId.slice(0, 4)
     router.push({
       pathname: '/game/[gameId]',
-      params: { gameId: game.gameId, srId: game.srId, seasonId, awayTeam: game.awayTeam, homeTeam: game.homeTeam },
+      params: { gameId: game.gameId, srId: game.srId, seasonId, awayTeam: game.awayTeam, homeTeam: game.homeTeam, myTeam: team.shortName },
     })
   }
 

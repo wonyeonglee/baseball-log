@@ -77,12 +77,13 @@ function LineupColumn({
 }
 
 export default function GameLineupScreen() {
-  const { gameId, srId, seasonId, awayTeam, homeTeam } = useLocalSearchParams<{
+  const { gameId, srId, seasonId, awayTeam, homeTeam, myTeam } = useLocalSearchParams<{
     gameId: string
     srId: string
     seasonId: string
     awayTeam: string
     homeTeam: string
+    myTeam?: string
   }>()
   const navigation = useNavigation()
   const [lineup, setLineup] = useState<GameLineup | null>(null)
@@ -116,6 +117,9 @@ export default function GameLineupScreen() {
     )
   }
 
+  const showAway = !myTeam || lineup.awayTeam.name === myTeam
+  const showHome = !myTeam || lineup.homeTeam.name === myTeam
+
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       {!lineup.isConfirmed && (
@@ -124,9 +128,9 @@ export default function GameLineupScreen() {
         </View>
       )}
       <View style={styles.lineupContainer}>
-        <LineupColumn teamName={lineup.awayTeam.name} startingPitcher={lineup.awayTeam.startingPitcher} lineup={lineup.awayTeam.lineup} />
-        <View style={styles.divider} />
-        <LineupColumn teamName={lineup.homeTeam.name} startingPitcher={lineup.homeTeam.startingPitcher} lineup={lineup.homeTeam.lineup} />
+        {showAway && <LineupColumn teamName={lineup.awayTeam.name} startingPitcher={lineup.awayTeam.startingPitcher} lineup={lineup.awayTeam.lineup} />}
+        {showAway && showHome && <View style={styles.divider} />}
+        {showHome && <LineupColumn teamName={lineup.homeTeam.name} startingPitcher={lineup.homeTeam.startingPitcher} lineup={lineup.homeTeam.lineup} />}
       </View>
     </ScrollView>
   )
