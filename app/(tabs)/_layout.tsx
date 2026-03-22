@@ -20,7 +20,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: '팀 선택',
+          title: '오늘의 경기',
           tabBarIcon: ({ color }) => (
             <SymbolView
               name={{ ios: 'star.fill', android: 'star', web: 'star' }}

@@ -1,29 +1,17 @@
 import { Router } from 'express'
 import { prisma } from '../lib/prisma'
+import { fetchTodayGames } from '../lib/kboScraper'
 
 const router = Router()
 
-// GET /api/games/today - 오늘의 전체 경기
+// GET /api/games/today - 오늘의 전체 경기 (KBO 스크래핑)
 router.get('/today', async (req, res) => {
   try {
-    const today = new Date()
-    today.setHours(0, 0, 0, 0)
-    const tomorrow = new Date(today)
-    tomorrow.setDate(tomorrow.getDate() + 1)
-
-    const games = await prisma.game.findMany({
-      where: {
-        date: { gte: today, lt: tomorrow }
-      },
-      include: {
-        homeTeam: true,
-        awayTeam: true,
-      },
-      orderBy: { date: 'asc' }
-    })
+    const games = await fetchTodayGames()
     res.json(games)
   } catch (error) {
-    res.status(500).json({ error: 'Failed to fetch games' })
+    console.error('KBO scraping error:', error)
+    res.status(500).json({ error: "Failed to fetch today's games" })
   }
 })
 
