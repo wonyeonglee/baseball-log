@@ -20,8 +20,8 @@ interface LineupPlayer {
 
 interface GameLineup {
   isConfirmed: boolean
-  awayTeam: { name: string; lineup: LineupPlayer[] }
-  homeTeam: { name: string; lineup: LineupPlayer[] }
+  awayTeam: { name: string; startingPitcher: string | null; lineup: LineupPlayer[] }
+  homeTeam: { name: string; startingPitcher: string | null; lineup: LineupPlayer[] }
 }
 
 const CDN = 'https://6ptotvmi5753.edge.naverncp.com/KBO_IMAGE/emblem/regular/fixed'
@@ -38,7 +38,15 @@ const TEAM_LOGOS: Record<string, string> = {
   키움: `${CDN}/emblem_WO.png`,
 }
 
-function LineupColumn({ teamName, lineup }: { teamName: string; lineup: LineupPlayer[] }) {
+function LineupColumn({
+  teamName,
+  startingPitcher,
+  lineup,
+}: {
+  teamName: string
+  startingPitcher: string | null
+  lineup: LineupPlayer[]
+}) {
   const logoUrl = TEAM_LOGOS[teamName]
   return (
     <View style={styles.column}>
@@ -46,6 +54,14 @@ function LineupColumn({ teamName, lineup }: { teamName: string; lineup: LineupPl
         {logoUrl && <Image source={{ uri: logoUrl }} style={styles.teamLogo} resizeMode="contain" />}
         <Text style={styles.teamName}>{teamName}</Text>
       </View>
+
+      {/* 선발투수 */}
+      <View style={styles.pitcherRow}>
+        <Text style={styles.pitcherLabel}>선발</Text>
+        <Text style={styles.pitcherName}>{startingPitcher ?? '-'}</Text>
+      </View>
+
+      {/* 타자 라인업 */}
       {lineup.map((player) => (
         <View key={player.order} style={styles.playerRow}>
           <Text style={styles.order}>{player.order}</Text>
@@ -108,9 +124,9 @@ export default function GameLineupScreen() {
         </View>
       )}
       <View style={styles.lineupContainer}>
-        <LineupColumn teamName={lineup.awayTeam.name} lineup={lineup.awayTeam.lineup} />
+        <LineupColumn teamName={lineup.awayTeam.name} startingPitcher={lineup.awayTeam.startingPitcher} lineup={lineup.awayTeam.lineup} />
         <View style={styles.divider} />
-        <LineupColumn teamName={lineup.homeTeam.name} lineup={lineup.homeTeam.lineup} />
+        <LineupColumn teamName={lineup.homeTeam.name} startingPitcher={lineup.homeTeam.startingPitcher} lineup={lineup.homeTeam.lineup} />
       </View>
     </ScrollView>
   )
@@ -176,6 +192,30 @@ const styles = StyleSheet.create({
   teamName: {
     fontSize: 15,
     fontWeight: 'bold',
+    color: '#111',
+  },
+  pitcherRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: '#eee',
+    backgroundColor: '#f8f8f8',
+    gap: 8,
+  },
+  pitcherLabel: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#fff',
+    backgroundColor: '#E85454',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 4,
+  },
+  pitcherName: {
+    fontSize: 14,
+    fontWeight: '600',
     color: '#111',
   },
   playerRow: {
