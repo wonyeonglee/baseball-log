@@ -10,6 +10,7 @@ import {
   View,
 } from 'react-native'
 import axios from 'axios'
+import { useRouter } from 'expo-router'
 import { API_URL } from '@/constants/api'
 
 const CDN = 'https://6ptotvmi5753.edge.naverncp.com/KBO_IMAGE/emblem/regular/fixed'
@@ -29,6 +30,8 @@ const TEAM_LOGOS: Record<string, string> = {
 
 interface Game {
   id: string
+  gameId: string
+  srId: string
   awayTeam: string
   homeTeam: string
   awayScore: number | null
@@ -65,12 +68,24 @@ function TeamDisplay({ name, align, isWinner }: { name: string; align: 'left' | 
 }
 
 function GameCard({ game }: { game: Game }) {
+  const router = useRouter()
   const isFinishedOrLive = game.status === 'FINISHED' || game.status === 'IN_PROGRESS'
   const awayWin = game.status === 'FINISHED' && game.awayScore != null && game.homeScore != null && game.awayScore > game.homeScore
   const homeWin = game.status === 'FINISHED' && game.awayScore != null && game.homeScore != null && game.homeScore > game.awayScore
 
+  const handlePress = () => {
+    const seasonId = game.gameId.slice(0, 4)
+    router.push({
+      pathname: '/game/[gameId]',
+      params: { gameId: game.gameId, srId: game.srId, seasonId, awayTeam: game.awayTeam, homeTeam: game.homeTeam },
+    })
+  }
+
   return (
-    <View style={styles.card}>
+    <Pressable
+      style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
+      onPress={handlePress}
+    >
       <View style={styles.cardHeader}>
         <Text style={styles.stadium}>{game.stadium}</Text>
         <Text style={[styles.status, { color: STATUS_COLOR[game.status] }]}>
@@ -91,7 +106,7 @@ function GameCard({ game }: { game: Game }) {
         )}
         <TeamDisplay name={game.homeTeam} align="right" isWinner={homeWin} />
       </View>
-    </View>
+    </Pressable>
   )
 }
 
@@ -210,6 +225,9 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.06,
     shadowRadius: 4,
     elevation: 2,
+  },
+  cardPressed: {
+    opacity: 0.75,
   },
   cardHeader: {
     flexDirection: 'row',

@@ -55,9 +55,8 @@ function RootLayoutNav() {
 
     const inAuthGroup = segments[0] === '(auth)';
 
-    if (!token && !inAuthGroup) {
-      router.replace('/(auth)/login');
-    } else if (token && inAuthGroup) {
+    // TODO: 개발 중 인증 우회 - 나중에 되돌리기
+    if (inAuthGroup) {
       router.replace('/(tabs)');
     }
   }, [token, _hasHydrated, segments]);
@@ -67,6 +66,7 @@ function RootLayoutNav() {
       <Stack>
         <Stack.Screen name="(auth)" options={{ headerShown: false }} />
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="game/[gameId]" options={{ title: '선발 라인업' }} />
         <Stack.Screen name="modal" options={{ presentation: 'modal' }} />
       </Stack>
     </ThemeProvider>

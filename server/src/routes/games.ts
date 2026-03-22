@@ -1,6 +1,6 @@
 import { Router } from 'express'
-import { prisma } from '../lib/prisma'
 import { fetchTodayGames } from '../lib/kboScraper'
+import { fetchGameLineup } from '../lib/kboLineupScraper'
 
 const router = Router()
 
@@ -15,35 +15,16 @@ router.get('/today', async (req, res) => {
   }
 })
 
-// GET /api/games/:id - 경기 상세
-router.get('/:id', async (req, res) => {
+// GET /api/games/:gameId/lineup?srId=1&seasonId=2026
+router.get('/:gameId/lineup', async (req, res) => {
   try {
-    const game = await prisma.game.findUnique({
-      where: { id: req.params.id },
-      include: {
-        homeTeam: true,
-        awayTeam: true,
-        events: true,
-        summary: true,
-      }
-    })
-    if (!game) return res.status(404).json({ error: 'Game not found' })
-    res.json(game)
+    const { gameId } = req.params
+    const srId = (req.query.srId as string) ?? '0'
+    const seasonId = (req.query.seasonId as string) ?? String(new Date().getFullYear())
+    const lineup = await fetchGameLineup(gameId, srId, seasonId)
+    res.json(lineup)
   } catch (error) {
-    res.status(500).json({ error: 'Failed to fetch game' })
-  }
-})
-
-// GET /api/games/:id/lineup - 선발 라인업
-router.get('/:id/lineup', async (req, res) => {
-  try {
-    const lineups = await prisma.lineup.findMany({
-      where: { gameId: req.params.id },
-      include: { team: true },
-      orderBy: { battingOrder: 'asc' }
-    })
-    res.json(lineups)
-  } catch (error) {
+    console.error('Lineup scraping error:', error)
     res.status(500).json({ error: 'Failed to fetch lineup' })
   }
 })

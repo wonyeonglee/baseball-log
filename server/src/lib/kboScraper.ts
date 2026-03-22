@@ -2,6 +2,8 @@ import axios from 'axios'
 
 export interface ScrapedGame {
   id: string
+  gameId: string  // KBO 게임ID (e.g. 20260322HTOB0)
+  srId: string    // 시리즈ID (0=정규, 1=시범)
   awayTeam: string
   homeTeam: string
   awayScore: number | null
@@ -9,6 +11,13 @@ export interface ScrapedGame {
   stadium: string
   startTime: string
   status: 'SCHEDULED' | 'IN_PROGRESS' | 'FINISHED' | 'CANCELLED'
+}
+
+// KBO 팀명 → 팀 코드 매핑
+const TEAM_CODE: Record<string, string> = {
+  KIA: 'HT', 삼성: 'SS', LG: 'LG', 두산: 'OB',
+  KT: 'KT', SSG: 'SK', 롯데: 'LT', 한화: 'HH',
+  NC: 'NC', 키움: 'WO',
 }
 
 const KBO_API = 'https://www.koreabaseball.com/ws/Schedule.asmx/GetScheduleList'
@@ -101,8 +110,14 @@ async function fetchGamesForSeries(
     let finalStatus = status
     if (noteText.includes('취소') || noteText.includes('우천')) finalStatus = 'CANCELLED'
 
+    const awayCode = TEAM_CODE[awayTeam] ?? awayTeam
+    const homeCode = TEAM_CODE[homeTeam] ?? homeTeam
+    const gameId = `${seasonId}${gameMonth}${targetDay}${awayCode}${homeCode}0`
+
     games.push({
       id: `${seasonId}${gameMonth}${targetDay}-${srIdList}-${awayTeam}-${homeTeam}`,
+      gameId,
+      srId: srIdList,
       awayTeam,
       homeTeam,
       awayScore,
