@@ -233,7 +233,7 @@ function TeamDashboard({
               const isMyTeam = s.team === team.shortName
               return (
                 <View
-                  key={s.rank}
+                  key={s.team}
                   style={[styles.standingsRow, isMyTeam && { backgroundColor: team.color + '22' }]}
                 >
                   <Text style={[styles.standingsCell, styles.rankCell, isMyTeam && { color: team.color, fontWeight: '700' }]}>
