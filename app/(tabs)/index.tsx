@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import {
   ActivityIndicator,
   FlatList,
+  Image,
   Pressable,
   RefreshControl,
   StyleSheet,
@@ -10,6 +11,21 @@ import {
 } from 'react-native'
 import axios from 'axios'
 import { API_URL } from '@/constants/api'
+
+const CDN = 'https://6ptotvmi5753.edge.naverncp.com/KBO_IMAGE/emblem/regular/fixed'
+
+const TEAM_LOGOS: Record<string, string> = {
+  KIA: `${CDN}/emblem_HT.png`,
+  삼성: `${CDN}/emblem_SS.png`,
+  LG: `${CDN}/emblem_LG.png`,
+  두산: `${CDN}/emblem_OB.png`,
+  KT: `${CDN}/emblem_KT.png`,
+  SSG: `${CDN}/emblem_SK.png`,
+  롯데: `${CDN}/emblem_LT.png`,
+  한화: `${CDN}/emblem_HH.png`,
+  NC: `${CDN}/emblem_NC.png`,
+  키움: `${CDN}/emblem_WO.png`,
+}
 
 interface Game {
   id: string
@@ -36,6 +52,18 @@ const STATUS_COLOR: Record<Game['status'], string> = {
   CANCELLED: '#bbb',
 }
 
+function TeamDisplay({ name, align }: { name: string; align: 'left' | 'right' }) {
+  const logoUrl = TEAM_LOGOS[name]
+  return (
+    <View style={[styles.teamDisplay, align === 'right' && styles.teamDisplayReverse]}>
+      {logoUrl && (
+        <Image source={{ uri: logoUrl }} style={styles.teamLogo} resizeMode="contain" />
+      )}
+      <Text style={styles.teamName}>{name}</Text>
+    </View>
+  )
+}
+
 function GameCard({ game }: { game: Game }) {
   const isFinishedOrLive = game.status === 'FINISHED' || game.status === 'IN_PROGRESS'
 
@@ -49,7 +77,7 @@ function GameCard({ game }: { game: Game }) {
       </View>
 
       <View style={styles.matchup}>
-        <Text style={styles.teamName}>{game.awayTeam}</Text>
+        <TeamDisplay name={game.awayTeam} align="left" />
         {isFinishedOrLive ? (
           <Text style={styles.score}>
             {game.awayScore} : {game.homeScore}
@@ -57,7 +85,7 @@ function GameCard({ game }: { game: Game }) {
         ) : (
           <Text style={styles.vs}>VS</Text>
         )}
-        <Text style={styles.teamName}>{game.homeTeam}</Text>
+        <TeamDisplay name={game.homeTeam} align="right" />
       </View>
     </View>
   )
@@ -197,12 +225,23 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
+  teamDisplay: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  teamDisplayReverse: {
+    flexDirection: 'row-reverse',
+  },
+  teamLogo: {
+    width: 36,
+    height: 36,
+  },
   teamName: {
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: 'bold',
     color: '#111',
-    flex: 1,
-    textAlign: 'center',
   },
   score: {
     fontSize: 22,
