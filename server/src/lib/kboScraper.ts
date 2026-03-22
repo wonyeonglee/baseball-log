@@ -1,5 +1,4 @@
 import axios from 'axios'
-import * as cheerio from 'cheerio'
 
 export interface ScrapedGame {
   id: string
@@ -12,67 +11,120 @@ export interface ScrapedGame {
   status: 'SCHEDULED' | 'IN_PROGRESS' | 'FINISHED' | 'CANCELLED'
 }
 
-export async function fetchTodayGames(dateStr?: string): Promise<ScrapedGame[]> {
-  const now = new Date()
-  const date =
-    dateStr ??
-    `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`
+const KBO_API = 'https://www.koreabaseball.com/ws/Schedule.asmx/GetScheduleList'
 
-  const { data } = await axios.get(
-    'https://www.koreabaseball.com/Schedule/Schedule.aspx',
-    {
-      params: { date },
-      headers: {
-        'User-Agent':
-          'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
-        'Accept-Language': 'ko-KR,ko;q=0.9',
-        Referer: 'https://www.koreabaseball.com/',
-      },
-      timeout: 10000,
+const HEADERS = {
+  'Content-Type': 'application/x-www-form-urlencoded',
+  'Referer': 'https://www.koreabaseball.com/Schedule/Schedule.aspx',
+  'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+}
+
+function stripHtml(html: string): string {
+  return html.replace(/<[^>]+>/g, '').trim()
+}
+
+function parseTeamsAndScore(text: string): {
+  awayTeam: string
+  homeTeam: string
+  awayScore: number | null
+  homeScore: number | null
+  status: ScrapedGame['status']
+} {
+  // 점수 포함: "KIA0vs0두산" or "LG3vs5KT"
+  const scored = text.match(/^(.+?)(\d+)vs(\d+)(.+)$/)
+  if (scored) {
+    return {
+      awayTeam: scored[1].trim(),
+      homeTeam: scored[4].trim(),
+      awayScore: parseInt(scored[2], 10),
+      homeScore: parseInt(scored[3], 10),
+      status: 'FINISHED',
     }
-  )
+  }
 
-  const $ = cheerio.load(data)
-  const games: ScrapedGame[] = []
-
-  $('#tblScheduleList tbody tr').each((_, row) => {
-    const tds = $(row).find('td')
-    if (tds.length < 6) return
-
-    const startTime = $(tds[0]).text().trim()
-    const awayTeam = $(tds[1]).find('em').text().trim()
-    const awayScoreText = $(tds[2]).text().trim()
-    const homeScoreText = $(tds[3]).text().trim()
-    const homeTeam = $(tds[4]).find('em').text().trim()
-    const stadium = $(tds[5]).text().trim()
-    const statusText = $(tds[6])?.text().trim() ?? ''
-
-    if (!awayTeam || !homeTeam) return
-
-    const awayScore = parseInt(awayScoreText, 10)
-    const homeScore = parseInt(homeScoreText, 10)
-    const hasScore = !isNaN(awayScore) && !isNaN(homeScore)
-
-    let status: ScrapedGame['status'] = 'SCHEDULED'
-    if (statusText.includes('취소') || statusText.includes('우천')) {
-      status = 'CANCELLED'
-    } else if (statusText.includes('종료') || hasScore) {
-      status = 'FINISHED'
-    } else if (statusText.includes('경기중') || statusText.includes('진행')) {
-      status = 'IN_PROGRESS'
+  // 점수 없음: "KIAvs두산"
+  const plain = text.match(/^(.+)vs(.+)$/)
+  if (plain) {
+    return {
+      awayTeam: plain[1].trim(),
+      homeTeam: plain[2].trim(),
+      awayScore: null,
+      homeScore: null,
+      status: 'SCHEDULED',
     }
+  }
 
-    games.push({
-      id: `${date}-${awayTeam}-${homeTeam}`,
-      awayTeam,
-      homeTeam,
-      awayScore: hasScore ? awayScore : null,
-      homeScore: hasScore ? homeScore : null,
-      stadium,
-      startTime,
-      status,
-    })
+  return { awayTeam: text, homeTeam: '', awayScore: null, homeScore: null, status: 'SCHEDULED' }
+}
+
+async function fetchGamesForSeries(
+  seasonId: string,
+  gameMonth: string,
+  srIdList: string,
+  targetDay: string
+): Promise<ScrapedGame[]> {
+  const params = new URLSearchParams({ leId: '1', srIdList, seasonId, gameMonth, teamId: '' })
+
+  const { data } = await axios.post(KBO_API, params.toString(), {
+    headers: HEADERS,
+    timeout: 10000,
   })
 
+  const games: ScrapedGame[] = []
+  let currentDate = ''
+
+  for (const row of data.rows ?? []) {
+    const cells: string[] = row.row.map((c: { Text: string }) => stripHtml(c.Text))
+
+    // 날짜 셀이 있으면 갱신 (RowSpan으로 같은 날 여러 경기가 묶여 있음)
+    if (row.row[0]?.RowSpan) {
+      currentDate = cells[0] // e.g. "03.22(일)"
+    }
+
+    // 오늘 날짜 필터 (e.g. "03.22")
+    if (!currentDate.startsWith(`${gameMonth}.${targetDay}`)) continue
+
+    const timeText = cells[1] ?? ''       // e.g. "13:00"
+    const matchText = cells[2] ?? ''      // e.g. "KIA0vs0두산"
+    const stadiumText = cells[7] ?? cells[6] ?? ''
+    const noteText = cells[8] ?? cells[7] ?? ''
+
+    if (!matchText.includes('vs')) continue
+
+    const { awayTeam, homeTeam, awayScore, homeScore, status } = parseTeamsAndScore(matchText)
+
+    let finalStatus = status
+    if (noteText.includes('취소') || noteText.includes('우천')) finalStatus = 'CANCELLED'
+
+    games.push({
+      id: `${seasonId}${gameMonth}${targetDay}-${srIdList}-${awayTeam}-${homeTeam}`,
+      awayTeam,
+      homeTeam,
+      awayScore,
+      homeScore,
+      stadium: stadiumText,
+      startTime: timeText,
+      status: finalStatus,
+    })
+  }
+
   return games
+}
+
+export async function fetchTodayGames(): Promise<ScrapedGame[]> {
+  const now = new Date()
+  const seasonId = String(now.getFullYear())
+  const gameMonth = String(now.getMonth() + 1).padStart(2, '0')
+  const targetDay = String(now.getDate()).padStart(2, '0')
+
+  // 정규시즌(0) + 시범경기(1) 동시 조회
+  const [regular, preseason] = await Promise.allSettled([
+    fetchGamesForSeries(seasonId, gameMonth, '0', targetDay),
+    fetchGamesForSeries(seasonId, gameMonth, '1', targetDay),
+  ])
+
+  const regularGames = regular.status === 'fulfilled' ? regular.value : []
+  const preseasonGames = preseason.status === 'fulfilled' ? preseason.value : []
+
+  return [...regularGames, ...preseasonGames]
 }
