@@ -75,19 +75,24 @@ async function fetchGamesForSeries(
 
   for (const row of data.rows ?? []) {
     const cells: string[] = row.row.map((c: { Text: string }) => stripHtml(c.Text))
+    const hasDateCell = !!row.row[0]?.RowSpan
 
     // 날짜 셀이 있으면 갱신 (RowSpan으로 같은 날 여러 경기가 묶여 있음)
-    if (row.row[0]?.RowSpan) {
+    if (hasDateCell) {
       currentDate = cells[0] // e.g. "03.22(일)"
     }
 
     // 오늘 날짜 필터 (e.g. "03.22")
     if (!currentDate.startsWith(`${gameMonth}.${targetDay}`)) continue
 
-    const timeText = cells[1] ?? ''       // e.g. "13:00"
-    const matchText = cells[2] ?? ''      // e.g. "KIA0vs0두산"
-    const stadiumText = cells[7] ?? cells[6] ?? ''
-    const noteText = cells[8] ?? cells[7] ?? ''
+    // 날짜 셀 유무에 따라 인덱스 분기
+    // 날짜 있음: [date, time, match, relay, highlight, tv, radio, stadium, note]
+    // 날짜 없음: [time, match, relay, highlight, tv, radio, stadium, note]
+    const offset = hasDateCell ? 1 : 0
+    const timeText = cells[offset] ?? ''
+    const matchText = cells[offset + 1] ?? ''
+    const stadiumText = cells[offset + 6] ?? ''
+    const noteText = cells[offset + 7] ?? ''
 
     if (!matchText.includes('vs')) continue
 
