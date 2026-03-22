@@ -52,20 +52,22 @@ const STATUS_COLOR: Record<Game['status'], string> = {
   CANCELLED: '#bbb',
 }
 
-function TeamDisplay({ name, align }: { name: string; align: 'left' | 'right' }) {
+function TeamDisplay({ name, align, isWinner }: { name: string; align: 'left' | 'right'; isWinner: boolean }) {
   const logoUrl = TEAM_LOGOS[name]
   return (
     <View style={[styles.teamDisplay, align === 'right' && styles.teamDisplayReverse]}>
       {logoUrl && (
         <Image source={{ uri: logoUrl }} style={styles.teamLogo} resizeMode="contain" />
       )}
-      <Text style={styles.teamName}>{name}</Text>
+      <Text style={[styles.teamName, isWinner && styles.winnerText]}>{name}</Text>
     </View>
   )
 }
 
 function GameCard({ game }: { game: Game }) {
   const isFinishedOrLive = game.status === 'FINISHED' || game.status === 'IN_PROGRESS'
+  const awayWin = game.status === 'FINISHED' && game.awayScore != null && game.homeScore != null && game.awayScore > game.homeScore
+  const homeWin = game.status === 'FINISHED' && game.awayScore != null && game.homeScore != null && game.homeScore > game.awayScore
 
   return (
     <View style={styles.card}>
@@ -77,15 +79,17 @@ function GameCard({ game }: { game: Game }) {
       </View>
 
       <View style={styles.matchup}>
-        <TeamDisplay name={game.awayTeam} align="left" />
+        <TeamDisplay name={game.awayTeam} align="left" isWinner={awayWin} />
         {isFinishedOrLive ? (
           <Text style={styles.score}>
-            {game.awayScore} : {game.homeScore}
+            <Text style={awayWin ? styles.winnerScore : undefined}>{game.awayScore}</Text>
+            {' : '}
+            <Text style={homeWin ? styles.winnerScore : undefined}>{game.homeScore}</Text>
           </Text>
         ) : (
           <Text style={styles.vs}>VS</Text>
         )}
-        <TeamDisplay name={game.homeTeam} align="right" />
+        <TeamDisplay name={game.homeTeam} align="right" isWinner={homeWin} />
       </View>
     </View>
   )
@@ -242,6 +246,12 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: 'bold',
     color: '#111',
+  },
+  winnerText: {
+    color: '#E85454',
+  },
+  winnerScore: {
+    color: '#E85454',
   },
   score: {
     fontSize: 22,
